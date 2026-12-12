@@ -1,6 +1,8 @@
 
 const weatherCard = document.querySelector(".weather-card");
 
+const API_KEY = "5b4bee0ba241d092159faf007e166080";
+
 async function getWeather() {
 
     const city = document.getElementById("cityInput").value.trim();
@@ -16,114 +18,49 @@ async function getWeather() {
 
     try {
 
-        
-        const locationResponse = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
+        const response = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
         );
 
-        const locationData = await locationResponse.json();
+        const data = await response.json();
 
-        if (!locationData.results) {
-            throw new Error("City not found!");
+        if (!response.ok) {
+            throw new Error(data.message);
         }
 
-        const place = locationData.results[0];
-
-     
-        const weatherResponse = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&timezone=auto`
-        );
-
-        const weatherData = await weatherResponse.json();
-        const current = weatherData.current;
-
-      
-        const weatherCodes = {
-            0: "Clear sky",
-            1: "Mainly clear",
-            2: "Partly cloudy",
-            3: "Cloudy",
-            45: "Fog",
-            48: "Fog",
-            51: "Drizzle",
-            53: "Drizzle",
-            55: "Drizzle",
-            61: "Rain",
-            63: "Rain",
-            65: "Heavy rain",
-            71: "Snow",
-            73: "Snow",
-            75: "Heavy snow",
-            80: "Rain showers",
-            81: "Rain showers",
-            82: "Heavy rain showers",
-            95: "Thunderstorm",
-            96: "Thunderstorm",
-            99: "Heavy thunderstorm"
-        };
-
-       
-        const weatherIcons = {
-            0: "01",
-            1: "01",
-            2: "02",
-            3: "04",
-            45: "50",
-            48: "50",
-            51: "09",
-            53: "09",
-            55: "09",
-            61: "10",
-            63: "10",
-            65: "10",
-            71: "13",
-            73: "13",
-            75: "13",
-            80: "09",
-            81: "09",
-            82: "09",
-            95: "11",
-            96: "11",
-            99: "11"
-        };
-
         document.getElementById("city").innerText =
-            `${place.name}, ${place.country}`;
+            `${data.name}, ${data.sys.country}`;
 
         document.getElementById("date").innerText =
-            new Date(current.time).toLocaleString();
+            new Date(data.dt * 1000).toLocaleString();
 
         document.getElementById("temperature").innerText =
-            `${Math.round(current.temperature_2m)}°C`;
+            `${Math.round(data.main.temp)}°C`;
 
         document.getElementById("description").innerText =
-            weatherCodes[current.weather_code] || "Unknown weather";
-
-
-        const iconCode = weatherIcons[current.weather_code] || "01";
-        const dayOrNight = current.is_day ? "d" : "n";
+            data.weather[0].description;
 
         document.getElementById("weatherIcon").src =
-            `https://openweathermap.org/img/wn/${iconCode}${dayOrNight}@2x.png`;
+            `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
 
         document.getElementById("humidity").innerText =
-            `${current.relative_humidity_2m}%`;
+            `${data.main.humidity}%`;
 
         document.getElementById("wind").innerText =
-            `${current.wind_speed_10m} km/h`;
+            `${(data.wind.speed * 3.6).toFixed(1)} km/h`;
 
         document.getElementById("feels").innerText =
-            `${Math.round(current.apparent_temperature)}°C`;
+            `${Math.round(data.main.feels_like)}°C`;
 
         weatherCard.style.display = "block";
 
-    } catch (err) {
+ } catch (err) {
 
-        error.innerText = "City not found! Please try again.";
+    console.log(err);
+    error.innerText = err.message;
 
-    }
 }
-
+}
 
 document.getElementById("cityInput").addEventListener("keydown", function(event) {
     if (event.key === "Enter") {
